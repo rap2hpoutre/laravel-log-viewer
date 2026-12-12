@@ -183,8 +183,19 @@ class LaravelLogViewer
 
         foreach ($headings as $h) {
             for ($i = 0, $j = count($h); $i < $j; $i++) {
+                // The level must come from the header prefix
+                // ("[date] environment.LEVEL: message"), not from anywhere
+                // in the line: a message such as "Request failed: ..."
+                // otherwise also matches the "failed" level and produces
+                // a phantom extra entry for the same log line.
+                $detectedLevel = null;
+                if (preg_match('/^\[[^\]]+\]\s+\w+\.(\w+):/', $h[$i], $levelMatch)
+                    || preg_match('/^\[[^\]]+\]\s+(\w+):/', $h[$i], $levelMatch)) {
+                    $detectedLevel = strtolower($levelMatch[1]);
+                }
+
                 foreach ($this->level->all() as $level) {
-                    if (strpos(strtolower($h[$i]), '.' . $level) || strpos(strtolower($h[$i]), $level . ':')) {
+                    if ($level === $detectedLevel) {
 
                         preg_match($this->pattern->getPattern('current_log', 0) . $level . $this->pattern->getPattern('current_log', 1), $h[$i], $current);
                         if (!isset($current[4])) {
