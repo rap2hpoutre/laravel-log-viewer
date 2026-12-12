@@ -190,4 +190,22 @@ class LaravelLogViewerTest extends OrchestraTestCase
     }
 
 
+
+    public function testLevelKeywordInsideMessageDoesNotCreateExtraEntry()
+    {
+        $path = storage_path('logs/level-keyword.log');
+        file_put_contents($path, "[2022-11-13 13:13:33] local.WARNING: Request failed: reason test\n");
+
+        try {
+            $laravel_log_viewer = new LaravelLogViewer();
+            $laravel_log_viewer->setFile('level-keyword.log');
+            $log = $laravel_log_viewer->all();
+
+            $this->assertCount(1, $log);
+            $this->assertEquals('warning', $log[0]['level']);
+            $this->assertEquals('Request failed: reason test', $log[0]['text']);
+        } finally {
+            @unlink($path);
+        }
+    }
 }
